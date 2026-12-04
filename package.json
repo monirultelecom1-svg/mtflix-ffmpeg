@@ -1,0 +1,20 @@
+{
+  "name": "mtflix-ffmpeg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based FFmpeg.wasm HLS video processing studio for MT Flix, deployable on GitHub Pages with zero backend.",
+  "type": "module",
+  "scripts": {
+    "prepare:ffmpeg": "node scripts/prepare-ffmpeg.mjs",
+    "verify": "node scripts/verify-build.mjs",
+    "build": "node scripts/prepare-ffmpeg.mjs --dist && node scripts/verify-build.mjs --dist",
+    "dev": "npx serve ."
+  },
+  "dependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "@ffmpeg/util": "0.12.2",
+    "hls.js": "1.7.4",
+    "jszip": "3.10.2"
+  }
+}

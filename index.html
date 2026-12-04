@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MT Flix — Browser FFmpeg.wasm HLS Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="mf-header">
+    <div class="mf-header-inner">
+      <div class="mf-brand">
+        <span class="mf-badge">MT</span>
+        <span>MT Flix FFmpeg.wasm Studio</span>
+      </div>
+      <div class="mf-subhead">100% Browser WebAssembly HLS Processor (Zero Server)</div>
+    </div>
+  </header>
+
+  <main class="mf-container">
+    <section>
+      <div class="mf-card">
+        <h1 class="mf-card-title">1. Browser Environment &amp; FFmpeg Core</h1>
+        <p class="mf-card-desc">
+          Runs single-threaded <code>@ffmpeg/core@0.12.10</code> inside a Web Worker so it works directly on GitHub Pages and Blogger without COOP/COEP headers.
+        </p>
+
+        <div class="mf-env-grid">
+          <div class="mf-stat">
+            <div class="mf-stat-label">WebAssembly &amp; Worker</div>
+            <div class="mf-stat-val" id="mf-env-wasm">Checking...</div>
+          </div>
+          <div class="mf-stat">
+            <div class="mf-stat-label">Reported Device RAM</div>
+            <div class="mf-stat-val" id="mf-env-ram">Checking...</div>
+          </div>
+          <div class="mf-stat">
+            <div class="mf-stat-label">FFmpeg Engine Status</div>
+            <div class="mf-stat-val" id="mf-engine-status">Not Initialized</div>
+          </div>
+          <div class="mf-stat">
+            <div class="mf-stat-label">Core Mode</div>
+            <div class="mf-stat-val">single-thread</div>
+          </div>
+        </div>
+
+        <div class="mf-actions" style="margin-top:0;">
+          <button type="button" class="mf-btn" id="mf-init-btn">Initialize FFmpeg.wasm (~31 MB)</button>
+        </div>
+      </div>
+
+      <div class="mf-card">
+        <h2 class="mf-card-title">2. Select Local MP4 Video &amp; Encode HLS</h2>
+        <p class="mf-card-desc">
+          Select a local MP4 file from your device. External Google Drive links are not auto-fetched because browsers block cross-origin Drive downloads without valid CORS and authorization.
+        </p>
+
+        <label class="mf-dropzone" id="mf-dropzone" for="mf-file-input">
+          <input type="file" id="mf-file-input" accept=".mp4,.m4v,video/mp4" />
+          <strong id="mf-file-title">Click or Drop Local MP4 File Here</strong>
+          <span>Recommended: under 250 MB for smooth single-thread browser encoding</span>
+        </label>
+
+        <div class="mf-alert mf-alert-warn" id="mf-warn-box"></div>
+        <div class="mf-alert mf-alert-err" id="mf-err-box"></div>
+
+        <label class="mf-check-row" id="mf-large-confirm-wrap" style="display:none;">
+          <input type="checkbox" id="mf-large-confirm" />
+          <span>I understand this large MP4 may require high browser RAM and take several minutes.</span>
+        </label>
+
+        <div class="mf-meta-box" id="mf-meta-box">
+          <div class="mf-meta-row"><span>File Name</span><strong id="mf-meta-name">-</strong></div>
+          <div class="mf-meta-row"><span>File Size</span><strong id="mf-meta-size">-</strong></div>
+          <div class="mf-meta-row"><span>Source Resolution</span><strong id="mf-meta-res">-</strong></div>
+          <div class="mf-meta-row"><span>Duration</span><strong id="mf-meta-dur">-</strong></div>
+        </div>
+
+        <div class="mf-qualities" id="mf-qualities">
+          <label class="mf-q-label is-disabled"><input type="checkbox" value="360p" disabled /> 360p SD</label>
+          <label class="mf-q-label is-disabled"><input type="checkbox" value="480p" disabled /> 480p SD</label>
+          <label class="mf-q-label is-disabled"><input type="checkbox" value="720p" disabled /> 720p HD</label>
+        </div>
+
+        <div class="mf-actions">
+          <button type="button" class="mf-btn mf-btn-primary" id="mf-start-btn" disabled>Convert to HLS + Thumbnails</button>
+          <button type="button" class="mf-btn mf-btn-danger" id="mf-cancel-btn" disabled>Cancel Processing</button>
+          <button type="button" class="mf-btn" id="mf-retry-btn" style="display:none;">Retry</button>
+        </div>
+
+        <div class="mf-progress-wrap" id="mf-progress-wrap">
+          <div class="mf-progress-top">
+            <span id="mf-progress-stage">Waiting...</span>
+            <strong id="mf-progress-pct">0%</strong>
+          </div>
+          <div class="mf-progress-bar">
+            <div class="mf-progress-fill" id="mf-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="mf-logs" id="mf-logs">[MT Flix FFmpeg.wasm] Ready. Select a local MP4 file to inspect metadata.</div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="mf-card mf-output-box" id="mf-output-box">
+        <h2 class="mf-card-title">3. HLS Output Preview &amp; ZIP Export</h2>
+        <p class="mf-card-desc">Preview the generated multi-quality <code>master.m3u8</code> stream via HLS.js and download the complete HLS bundle as a ZIP.</p>
+
+        <video id="mf-preview-video" class="mf-preview-video" controls playsinline></video>
+
+        <div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <label for="mf-preview-quality" style="font-size:12px;color:#a3a3a3;">Preview Quality:</label>
+          <select id="mf-preview-quality" style="background:#111;color:#fff;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:5px 8px;font-size:12px;">
+            <option value="-1">Auto</option>
+          </select>
+        </div>
+
+        <div class="mf-thumbs" id="mf-thumbs"></div>
+
+        <pre class="mf-code-pre" id="mf-master-pre"></pre>
+
+        <div class="mf-actions" style="margin-top:0;">
+          <button type="button" class="mf-btn mf-btn-primary" id="mf-zip-btn">Download HLS Package (.zip)</button>
+        </div>
+
+        <div class="mf-alert mf-alert-info is-open" style="margin-top:14px;">
+          Files stay strictly inside your browser until you download the ZIP or explicitly approve an upload in your Blogger Admin Panel using short-lived R2 presigned URLs.
+        </div>
+      </div>
+
+      <div class="mf-card">
+        <h2 class="mf-card-title">Blogger XML Integration Snippet</h2>
+        <p class="mf-card-desc">Load <code>blogger-integration.js</code> from your GitHub Pages URL inside your MT Flix Admin Panel.</p>
+        <pre class="mf-code-pre" id="mf-snippet-pre"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./vendor/hls.min.js"></script>
+  <script src="./blogger-integration.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
